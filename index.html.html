@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculador de Bonificaciones</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#edf2f7;padding:15px}
+.contenedor{max-width:430px;margin:auto}
+.tarjeta{background:#fff;border-radius:18px;padding:20px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+h1{text-align:center;font-size:24px;color:#1f2937}
+label{display:block;margin:15px 0 8px;font-weight:bold}
+select,input{width:100%;padding:14px;font-size:17px;border:1px solid #d1d5db;border-radius:10px}
+.card{background:#f8fafc;border-left:5px solid #2563eb;border-radius:12px;padding:16px;margin-top:18px}
+.card h2{margin:0 0 12px;color:#2563eb}
+.linea{display:flex;justify-content:space-between;margin:8px 0}
+.oportunidad{background:#ecfdf5;border-left:5px solid #16a34a;border-radius:12px;padding:16px;margin-top:16px}
+.oportunidad h2{margin:0 0 10px;color:#15803d}
+hr{border:none;border-top:1px solid #bbf7d0;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="contenedor">
+<div class="tarjeta">
+<h1>Calculador de Bonificaciones</h1>
+
+<label>Tipo de promoción</label>
+<select id="tipoPromo" onchange="cambiarTipo();actualizarSistema()">
+<option value="bonificacion">Bonificación</option>
+<option value="descuento">Descuento porcentual</option>
+</select>
+
+<div id="bloqueBonificacion">
+<label>Seleccione la promoción</label>
+<select id="promo" onchange="actualizarSistema()">
+<option value="2,1">2 + 1</option>
+<option value="3,1">3 + 1</option>
+<option value="4,1">4 + 1</option>
+<option value="5,1">5 + 1</option>
+<option value="10,2">10 + 2</option>
+<option value="11,1">11 + 1</option>
+<option value="12,1">12 + 1</option>
+<option value="35,1">35 + 1</option>
+<option value="45,2">45 + 2</option>
+<option value="45,3">45 + 3</option>
+<option value="46,2">46 + 2</option>
+<option value="98,2">98 + 2</option>
+</select>
+</div>
+
+<div id="bloqueDescuento" style="display:none">
+<label>Seleccione el descuento</label>
+<select id="descuento" onchange="actualizarSistema()">
+<option value="1.6">1.60%</option>
+<option value="3.0">3.00%</option>
+<option value="5.0">5.00%</option>
+<option value="5.6">5.60%</option>
+<option value="8.6">8.60%</option>
+<option value="11">11.00%</option>
+<option value="13.6">13.60%</option>
+<option value="15.4">15.40%</option>
+</select>
+</div>
+
+<label>Cantidad Total a Entregar</label>
+<input type="number" id="total" oninput="actualizarSistema()" placeholder="Ingrese cantidad">
+
+<div id="resultado"></div>
+</div>
+</div>
+
+<script>
+
+// NOTA: Este script está escrito en JavaScript "clásico" (ES5) a propósito,
+// usando var en vez de const/let, concatenacion de strings en vez de template
+// literals, y sin destructuring. Esto es lo que garantiza que funcione en
+// navegadores Android antiguos (el "Android Browser" original de Android 4.x/5.x),
+// que no soportan la sintaxis moderna de ES6 y detienen la ejecucion de todo
+// el script si la encuentran.
+
+function cambiarTipo(){
+    var tipo = document.getElementById('tipoPromo').value;
+    document.getElementById('bloqueBonificacion').style.display = (tipo === 'bonificacion') ? 'block' : 'none';
+    document.getElementById('bloqueDescuento').style.display = (tipo === 'descuento') ? 'block' : 'none';
+}
+
+function actualizarSistema(){
+    var out = document.getElementById("resultado");
+    out.innerHTML = "";
+
+    var txt = document.getElementById("total").value;
+    txt = txt.replace(/^\s+|\s+$/g, ""); // trim compatible con ES5
+    if (txt === "") return;
+
+    var total = parseInt(txt, 10);
+    if (isNaN(total) || total <= 0) return;
+
+    // Tipo de promoción seleccionado
+    var tipo = document.getElementById("tipoPromo").value;
+
+    // ================================
+    // MOTOR DESCUENTO PORCENTUAL
+    // ================================
+
+    if (tipo === "descuento"){
+
+        var porcentaje = parseFloat(document.getElementById("descuento").value);
+
+        var bonificacionCalculada = (total * porcentaje) / 100;
+
+        var decimal = bonificacionCalculada - Math.floor(bonificacionCalculada);
+
+        var bonos = (decimal > 0.9)
+            ? Math.ceil(bonificacionCalculada)
+            : Math.floor(bonificacionCalculada);
+
+        var facturar = total - bonos;
+
+        var html = ''
+            + '<div class="card">'
+            + '<h2>Distribución del pedido:</h2>'
+            + '<div class="linea"><strong>Facturar:</strong><span>' + facturar + '</span></div>'
+            + '<div class="linea"><strong>Bonificación:</strong><span>' + bonos + '</span></div>'
+            + '<div class="linea"><strong>Total entrega:</strong><span>' + total + '</span></div>'
+            + '</div>';
+
+        out.innerHTML = html;
+
+        return;
+    }
+
+    var promoValor = document.getElementById("promo").value.split(",");
+    var c = Number(promoValor[0]);
+    var r = Number(promoValor[1]);
+    var bloque = c + r;
+
+    // Distribución comercial (redondeo proporcional)
+    var bonificacionCalculada2 = (total / bloque) * r;
+
+    var decimal2 = bonificacionCalculada2 - Math.floor(bonificacionCalculada2);
+
+    var bonos2 = (decimal2 > 0.9)
+        ? Math.ceil(bonificacionCalculada2)
+        : Math.floor(bonificacionCalculada2);
+    var facturar2 = total - bonos2;
+
+    // Nota:
+    // La tarjeta "Distribución del pedido" usa una distribución proporcional.
+    // La tarjeta "Oportunidad" mantiene la lógica de promociones completas.
+
+    var html2 = ''
+        + '<div class="card">'
+        + '<h2>Distribución del pedido:</h2>'
+        + '<div class="linea"><strong>Facturar:</strong><span>' + facturar2 + '</span></div>'
+        + '<div class="linea"><strong>Bonificación:</strong><span>' + bonos2 + '</span></div>'
+        + '<div class="linea"><strong>Total entrega:</strong><span>' + total + '</span></div>'
+        + '</div>';
+
+    // Mostrar oportunidad para cualquier promoción cuando no se alcanza el siguiente nivel
+    if (total % bloque !== 0){
+        var nivelSup = Math.ceil(total / bloque) * bloque;
+        var bonoSup = Math.floor(nivelSup / bloque) * r;
+        var factSup = nivelSup - bonoSup;
+
+        var aumentoTotal = nivelSup - total;
+        var aumentoBono = bonoSup - bonos2;
+        var aumentoFact = aumentoTotal - aumentoBono;
+
+        html2 += ''
+            + '<div class="oportunidad">'
+            + '<h2>🟢 Corregir de este modo:</h2>'
+            + '<div class="linea">'
+            +   '<strong>Facturar:</strong>'
+            +   '<span>' + factSup + '</span>'
+            + '</div>'
+            + '<div class="linea">'
+            +   '<strong>Bonificación:</strong>'
+            +   '<span>' + bonoSup + '</span>'
+            + '</div>'
+            + '<div class="linea">'
+            +   '<strong>Total entrega:</strong>'
+            +   '<span>' + nivelSup + '</span>'
+            + '</div>'
+            + '<hr>'
+            + '<div class="linea">'
+            +   '<strong>Agregar:</strong>'
+            +   '<span>' + aumentoTotal + ' unidad(es)</span>'
+            + '</div>'
+            + '<div class="linea">'
+            +   '<strong>Cantidad Facturada:</strong>'
+            +   '<span>+' + aumentoFact + '</span>'
+            + '</div>'
+            + '<div class="linea">'
+            +   '<strong>Bonificación adicional:</strong>'
+            +   '<span>+' + aumentoBono + '</span>'
+            + '</div>'
+            + '</div>';
+    }
+
+    out.innerHTML = html2;
+}
+
+</script>
+</body>
+</html>
